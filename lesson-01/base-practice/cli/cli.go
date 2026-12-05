@@ -245,7 +245,7 @@ func (c *Cli) listStudent() {
 		fmt.Fprintln(c.out, "\n 暂无学生信息")
 	}
 	fmt.Fprintf(c.out, "\n学生列表（共 %d 人）", len(list))
-	c.printStudents(list)4
+	c.printStudents(list)
 }
 
 // 查看学生详情
