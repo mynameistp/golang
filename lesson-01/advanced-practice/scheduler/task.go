@@ -9,9 +9,9 @@ import (
 type TaskFunc func(ctx context.Context) error
 
 type Task struct {
-	id   uint64
-	name string
-	fn   TaskFunc
+	id   uint64   // 任务id
+	name string   // 任务名
+	fn   TaskFunc // 执行任务的函数
 
 	delay    time.Duration // 首次执行的延迟
 	interval time.Duration // >0 表示周期重复
@@ -21,8 +21,8 @@ type Task struct {
 
 	skipIfRunning bool // 上一次还没跑完时是否跳过本次触发
 
-	ctx    context.Context
-	cancel context.CancelFunc
+	ctx    context.Context    // 执行任务的参数
+	cancel context.CancelFunc // 取消执行任务函数
 
 	running bool
 	next    time.Time
