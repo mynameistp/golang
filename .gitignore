@@ -2,3 +2,6 @@ __debug_bin*
 *.exe
 logs/
 .vscode
+db/
+go.work
+go.work.sum
