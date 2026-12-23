@@ -1,0 +1,345 @@
+{
+  "info": {
+    "_postman_id": "b1a7f0de-4c2b-4f1e-9a3c-blogapi000001",
+    "name": "Blog API (Gin + GORM 博客系统)",
+    "description": "lesson-03/homework 博客系统接口集合。\n\n使用方式：\n1. 导入本集合到 Postman。\n2. 直接运行「01 注册用户」和「02 登录」两个请求，登录请求会把 token 写入集合变量。\n3. 其余受保护接口会自动带上 Authorization: Bearer {{token}} 头。\n4. 每个请求已内置 pm.test 断言，可在 Postman Runner 中批量执行。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": "alice"
+    },
+    {
+      "key": "password",
+      "value": "secret123"
+    },
+    {
+      "key": "email",
+      "value": "alice@example.com"
+    },
+    {
+      "key": "post_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 健康检查",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "服务存活探针，返回 {\"status\":\"ok\"}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回 status=ok', function () { pm.expect(pm.response.json().status).to.eql('ok'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 注册用户",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{email}}\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/auth/register",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "auth", "register"]
+        },
+        "description": "注册新用户，成功返回 201。重复注册返回 409。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('返回 user 信息', function () { pm.expect(pm.response.json().user).to.have.property('username'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 登录",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/auth/login",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "auth", "login"]
+        },
+        "description": "登录成功后自动把 token 写入集合变量，供后续请求使用。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回 token', function () { pm.expect(pm.response.json()).to.have.property('token'); });",
+              "const body = pm.response.json();",
+              "if (body.token) { pm.collectionVariables.set('token', body.token); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 获取当前用户",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{base_url}}/api/v1/users/me",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "users", "me"]
+        },
+        "description": "需要携带 token，返回当前登录用户信息。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('username 与登录用户一致', function () { pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get('username')); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 创建文章",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"第一篇文章\",\n  \"content\": \"这是正文内容\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts"]
+        },
+        "description": "需要携带 token，成功返回文章 JSON（包含 id）。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回文章 id', function () { pm.expect(pm.response.json()).to.have.property('id'); });",
+              "const body = pm.response.json();",
+              "if (body.id) { pm.collectionVariables.set('post_id', body.id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 文章列表（分页）",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts?page=1&page_size=10",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts"],
+          "query": [
+            { "key": "page", "value": "1" },
+            { "key": "page_size", "value": "10" }
+          ]
+        },
+        "description": "公开接口，支持 page / page_size 分页。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回 items 与 total', function () { const b = pm.response.json(); pm.expect(b).to.have.property('items'); pm.expect(b).to.have.property('total'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 文章详情",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts/{{post_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts", "{{post_id}}"]
+        },
+        "description": "公开接口，返回文章详情，含作者与评论列表。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('包含 title 字段', function () { pm.expect(pm.response.json()).to.have.property('title'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 更新文章（仅作者）",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"改过的标题\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts/{{post_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts", "{{post_id}}"]
+        },
+        "description": "需要携带 token 且为文章作者；非作者返回 403。未传字段保持不变。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('标题已更新', function () { pm.expect(pm.response.json().title).to.eql('改过的标题'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 创建评论",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"第一条评论\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts/{{post_id}}/comments",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts", "{{post_id}}", "comments"]
+        },
+        "description": "需要携带 token，文章必须存在。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('评论内容正确', function () { pm.expect(pm.response.json().content).to.eql('第一条评论'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 评论列表",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts/{{post_id}}/comments",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts", "{{post_id}}", "comments"]
+        },
+        "description": "公开接口，按创建时间升序返回评论。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回 items 与 total', function () { const b = pm.response.json(); pm.expect(b).to.have.property('items'); pm.expect(b).to.have.property('total'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 删除文章（仅作者）",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{base_url}}/api/v1/posts/{{post_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "posts", "{{post_id}}"]
+        },
+        "description": "需要携带 token 且为文章作者；会同时删除该文章下的评论。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('状态码为 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('返回删除提示', function () { pm.expect(pm.response.json().message).to.eql('post deleted'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
