@@ -1,0 +1,26 @@
+# Compiler files
+cache/
+out/
+build/
+
+# Go workspace（本地生成，clone 后需自行 go work init）
+go.work
+go.work.sum
+
+# Go 编译产物
+bindings/cmd/deploy/deploy
+
+# Commonly ignored directories
+.logs/
+.ignore/
+
+# Ignores development broadcast logs
+/broadcast/
+
+# Docs
+docs/
+
+# Dotenv file
+.env
+.env.*
+!.env.example
